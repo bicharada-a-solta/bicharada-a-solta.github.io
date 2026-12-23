@@ -353,13 +353,13 @@ const Mar = (() => {
   const avisa = (s, ms = 6000) => { $('aviso').textContent = s; $('aviso').hidden = false; clearTimeout(avT); avT = setTimeout(() => $('aviso').hidden = true, ms); };
   // O que não chega à memória online fica neste aparelho e é enviado quando houver ligação.
   const le = (k, x) => { try { return JSON.parse(localStorage.getItem(k)) ?? x; } catch { return x; } }, poe = (k, x) => { try { localStorage.setItem(k, JSON.stringify(x)); return true; } catch { return false; } };
-  let espera = le('aquario-espera', {}), meu = le('aquario-diario', {}), online = {}, remoto = {}, estado = 'procura', motivo = '', lido = false, aEnviar = false, tEnvia = 0;
+  let espera = le('aquario-espera', {}), meu = le('aquario-diario', {}), online = {}, remoto = {}, estado = 'procura', motivo = '', falha = '', confirmados = null, aDespachar = null, tDespacha = 0, lido = false, aEnviar = false, tEnvia = 0;
   extra = { ...espera };
-  const limpo = x => JSON.parse(JSON.stringify(x)), falhou = e => { motivo = e?.code || e?.message || 'erro'; if (['invalid_argument', 'not_granted', 'revoked', 'capability_disabled', 'capability_removed'].includes(motivo)) estado = 'local'; };
+  const limpo = x => JSON.parse(JSON.stringify(x)), falhou = e => { falha = motivo = e?.code || e?.message || 'erro'; if (['invalid_argument', 'not_granted', 'revoked', 'capability_disabled', 'capability_removed', 'transform_error', 'quota_exceeded'].includes(motivo)) estado = 'local'; };
   function envia(ms = 1200) { clearTimeout(tEnvia); tEnvia = setTimeout(enviaJa, ms); }
   async function enviaJa() {
     if (!db || !lido || aEnviar || estado === 'local') return; aEnviar = true; const q = jogo.quando;
-    try { await db.doc('jogo/atual').set(limpo(jogo)); estado = 'online'; } catch (e) { falhou(e); if (estado !== 'local') envia(15000); }
+    try { await db.doc('jogo/atual').set(limpo(jogo)); estado = 'online'; falha = ''; } catch (e) { falhou(e); if (estado !== 'local') envia(15000); }
     aEnviar = false; if (jogo.quando !== q) envia();
   }
   function recebe(s) { // as vitórias ficam sempre pelo valor maior; o resto, pelo mais recente
@@ -372,27 +372,39 @@ const Mar = (() => {
   }
   async function regista(e) { meu = { ...meu, [e.id]: e }; poe('aquario-diario', meu); if (db && estado !== 'local') try { await db.doc('diario/' + e.id).set(limpo(e)); } catch (x) { falhou(x); } }
   const junta = () => { extra = { ...online, ...espera }; sincroniza(); };
-  async function despacha() {
-    for (const [id, d] of Object.entries(espera)) try { await db.doc('peixes/' + id).set(limpo(d)); online = { ...online, [id]: d }; if (espera[id] === d) { const e = { ...espera }; delete e[id]; espera = e; poe('aquario-espera', espera); } } catch (e) { falhou(e); }
+  // Um desenho só sai da lista de espera depois de a memória online confirmar que o guardou; até lá, continua a tentar.
+  function despacha() {
+    if (!db || estado === 'local') return Promise.resolve(); clearTimeout(tDespacha);
+    return aDespachar ??= (async () => {
+      await null; // sem isto, uma lista vazia acabava antes de a variável ficar preenchida, e bloqueava os envios seguintes
+      const visto = new Map();
+      for (let par; estado !== 'local' && (par = Object.entries(espera).find(([id, d]) => visto.get(id) !== d));) {
+        const [id, d] = par; visto.set(id, d);
+        try { await db.doc('peixes/' + id).set(limpo(d)); falha = ''; if (espera[id] === d) { online = { ...online, [id]: d }; const e = { ...espera }; delete e[id]; espera = e; poe('aquario-espera', espera); } } catch (e) { falhou(e); }
+      }
+      aDespachar = null; if (Object.keys(espera).length && estado !== 'local') tDespacha = setTimeout(despacha, 15000); if ($('diario').open) folheia();
+    })();
   }
   const pronto = (async () => { try { db = await window.claude?.use?.('db') ?? null; } catch { db = null; }
     if (!db) { estado = 'local'; motivo = 'semacesso'; return; }
     let foi = false; const caiu = e => { motivo = e?.code || 'caiu'; estado = 'local'; avisa('Perdi a ligação à memória online. O que fizerem fica neste aparelho. Recarrega a página para tentar outra vez.', 12000); };
-    db.collection('peixes').onSnapshot(s => { const m = {}; for (const d of s.docs) m[d.id] = d.data(); online = m; junta(); }, caiu);
+    db.collection('peixes').onSnapshot(s => { const m = {}; for (const d of s.docs) m[d.id] = d.data(); online = m; if (!s.metadata?.fromCache && !s.metadata?.hasPendingWrites) confirmados = m; junta(); if ($('diario').open) folheia(); }, caiu);
     db.doc('jogo/atual').onSnapshot(recebe, caiu);
     db.collection('diario').onSnapshot(s => { const m = {}; for (const d of s.docs) m[d.id] = d.data(); remoto = m; if ($('diario').open) folheia(); if (!foi && !s.metadata?.fromCache) { foi = true; for (const e of Object.values(meu)) if (!m[e.id]) regista(e); } }, caiu);
     despacha(); })();
   async function guarda(f) {
     const { id, ...x } = f, estreia = !base[id] && !extra[id]; if (base[id]) delete x.t; const d = limpo(x);
     if (JSON.stringify(d).length > 245000) throw Error('grande');
-    if (!db) await Promise.race([pronto, new Promise(r => setTimeout(r, 4000))]);
-    let foi = false; if (db && estado !== 'local') try { await db.doc('peixes/' + id).set(d); foi = true; } catch (e) { falhou(e); }
-    let aviso = ''; const e = { ...espera }; delete e[id]; if (!foi) e[id] = d; else online = { ...online, [id]: d }; espera = e;
-    if (!poe('aquario-espera', espera) && !foi) aviso = 'Está na água, mas só até fechares a página: não consegui guardá-lo.'; else if (!foi) aviso = window.claude ? 'Guardado só neste aparelho. Para o veres nos outros, abre o jogo com a tua sessão do Claude iniciada.' : 'Guardado neste aparelho.';
+    // Primeiro neste aparelho, só depois online: fechar a página a meio não perde o desenho
+    espera = { ...espera, [id]: d }; const ca = poe('aquario-espera', espera);
     junta(); if (estreia && !f.oculto && !f.papel) estreou(f);
-    if (f.papel && !aviso) avisa(`${M().aCana} ficou pronta. O ${M().quem} vai usá-la da próxima vez.`);
-    if (aviso) setTimeout(() => avisa(aviso, 10000), estreia ? 5000 : 0);
+    if (f.papel) avisa(`${M().aCana} ficou pronta. O ${M().quem} vai usá-la da próxima vez.`);
     if (!f.oculto && !f.papel) toca(vivos.get(id));
+    (async () => {
+      await Promise.race([pronto.then(despacha), new Promise(r => setTimeout(r, 8000))]); if (espera[id] !== d) return;
+      const aviso = !ca ? 'Está no jogo, mas só até fechares a página: não consegui guardá-lo.' : !window.claude ? 'Guardado neste aparelho.' : estado === 'local' ? 'Guardado só neste aparelho. Vê o porquê no fundo do Diário.' : 'Guardado neste aparelho. Ainda não chegou à memória online, mas continuo a tentar.';
+      setTimeout(() => avisa(aviso, 10000), estreia ? 5000 : 0);
+    })();
   }
   async function apaga(id) { if (online[id] && db) await db.doc('peixes/' + id).delete(); const a = { ...online }, e = { ...espera }; delete a[id]; delete e[id]; online = a; espera = e; poe('aquario-espera', espera); junta(); }
 
@@ -403,8 +415,10 @@ const Mar = (() => {
     for (const f of Object.values(m)) if (f.ordem > 1e12 && !tem.has(f.id)) ent['f' + f.id] = { quando: f.ordem, peixe: f.id, nome: f.nome, mundo: f.mundo };
     $('dTotal').textContent = `${conta(jogo.v, 'vitória', 'vitórias')}, ${M().nivel.toLowerCase()} ${mare()}`;
     $('dAgora').textContent = `Desde o último desenho novo: ${conta(jogo.r, 'vitória', 'vitórias')} e ${conta(presos(), M().ser, M().seres)} ${M().naPrisao}.`;
-    $('dOnde').textContent = estado === 'online' ? 'Guardado online: podes continuar noutro aparelho com a tua sessão do Claude iniciada.' : estado === 'procura' ? 'À procura da memória online…' : window.claude ? 'Guardado só neste aparelho. ' + (motivo === 'semacesso' ? 'A página não teve acesso a nenhuma conta: abre o link no sítio onde tens a sessão do Claude iniciada (a app ou o navegador).' : motivo === 'invalid_argument' ? 'A conta iniciada aqui não tem licença para guardar: entra com a conta que criou o jogo.' : `A ligação falhou (${motivo}).`) : 'Guardado neste aparelho e neste navegador. Se limpares os dados do navegador, perdem-se os desenhos que juntaste aqui.';
-    const ne = Object.keys(espera).length; $('cxEspera').hidden = !ne; $('dEspera').textContent = `${conta(ne, 'desenho está só', 'desenhos estão só')} neste aparelho.`; $('reenvia').hidden = !db; $('copiado').hidden = $('copia').hidden = true;
+    const ne = Object.keys(espera).length, nomes = Object.values(espera).map(f => f.nome || 'Sem nome').join(', ');
+    $('dOnde').textContent = estado === 'online' && (ne || falha) ? `Ainda não está tudo online. Continuo a tentar enquanto o jogo estiver aberto.${falha ? ` (Motivo: ${falha}.)` : ''}` : estado === 'online' ? 'Guardado online: podes continuar noutro aparelho com a tua sessão do Claude iniciada.' : estado === 'procura' ? 'À procura da memória online…' : window.claude ? 'Guardado só neste aparelho. ' + (motivo === 'semacesso' ? 'A página não teve acesso a nenhuma conta: abre o link no sítio onde tens a sessão do Claude iniciada (a app ou o navegador).' : motivo === 'invalid_argument' ? 'A conta iniciada aqui não tem licença para guardar: entra com a conta que criou o jogo.' : `A ligação falhou (${motivo}).`) : 'Guardado neste aparelho e neste navegador. Se limpares os dados do navegador, perdem-se os desenhos que juntaste aqui.';
+    const on = Object.values(confirmados || {}).filter(f => !f.papel), sv = on.filter(f => doMundo(f) === 'selva').length; $('dConta').hidden = !confirmados; $('dConta').textContent = `Na memória online: ${conta(on.length - sv, 'peixe', 'peixes')} e ${conta(sv, 'animal da selva', 'animais da selva')}.`;
+    $('cxEspera').hidden = !ne; $('dEspera').textContent = `${conta(ne, 'desenho está só', 'desenhos estão só')} neste aparelho: ${nomes}.`; $('reenvia').hidden = !db; $('copiado').hidden = $('copia').hidden = true;
     const l = Object.values(ent).sort((a, b) => b.quando - a.quando).slice(0, 100).map(e => {
       const li = document.createElement('li'), c = document.createElement('canvas'), d = document.createElement('div'), h = document.createElement('h3'), q = document.createElement('p'), w = document.createElement('p'), f = m[e.peixe], D = MUNDOS[doMundo(e)];
       if (f) { const cx = Peixe.caixa(f, !!f.cospe), i = Peixe.pinta(f, 200 / Math.max(cx[2], cx[3]), cx, !!f.cospe); c.width = i.width; c.height = i.height; c.getContext('2d').drawImage(i, 0, 0); } c.setAttribute('aria-hidden', 'true');
@@ -414,7 +428,7 @@ const Mar = (() => {
     });
     $('dLista').replaceChildren(...l); $('dVazio').hidden = l.length > 0;
   }
-  $('reenvia').onclick = async () => { $('reenvia').disabled = true; estado = 'procura'; await despacha(); if (estado === 'procura') { estado = Object.keys(espera).length ? 'local' : 'online'; envia(0); for (const e of Object.values(meu)) if (!remoto[e.id]) regista(e); } $('reenvia').disabled = false; folheia(); };
+  $('reenvia').onclick = async () => { $('reenvia').disabled = true; estado = 'procura'; await despacha(); if (estado === 'procura') { estado = 'online'; envia(0); for (const e of Object.values(meu)) if (!remoto[e.id]) regista(e); } $('reenvia').disabled = false; folheia(); };
   // Saída de emergência: os desenhos em texto, para os passar à mão
   $('copiar').onclick = async () => { const s = JSON.stringify(espera); $('copiado').hidden = false; try { await navigator.clipboard.writeText(s); $('copiado').textContent = 'Copiado. Cola-o na conversa com o Claude.'; } catch { $('copia').hidden = false; $('copia').value = s; $('copia').select(); $('copiado').textContent = 'Copia o texto todo e cola-o na conversa com o Claude.'; } };
   $('abreDiario').onclick = () => { folheia(); $('diario').showModal(); $('diario').scrollTop = 0; }; $('fechaDiario').onclick = () => $('diario').close(); $('diario').onclick = e => { if (e.target === $('diario')) $('diario').close(); };
