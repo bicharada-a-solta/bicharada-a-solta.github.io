@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt-PT"><head><meta charset="utf-8">
+<title>Bicharada à Solta</title>
+<meta name="description" content="Desenha um bicho, dá-lhe vida e não deixes que o apanhem. Um jogo feito com desenhos a lápis em papel.">
+<link rel="icon" href="marca/icone-192.png"><link rel="apple-touch-icon" href="marca/icone-180.png"><link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffd96b">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="estilo.css">
+</head><body>
+<main id="palco">
+  <canvas id="mar" aria-label="Aquário com os peixes a nadar"></canvas>
+  <header><div><h1 id="titulo">O nosso aquário</h1><p id="subtitulo">Toca num peixe para o acordar. Toca na água para lhes dar comida.</p><div class="fila"><button id="abreRegras">Regras</button><button id="pesca" aria-pressed="true">Pescador: ligado</button><button id="abreDiario">Diário</button><button id="placar" title="Ver missão de desenho"></button></div></div><div class="canto"><button id="viaja">Mundos</button></div></header>
+  <div id="placa" hidden><b id="placaNome"></b><button id="placaVirar">Virar</button><button id="placaPintar" class="forte">Pintar</button></div>
+  <div id="vazio" hidden><h2>A selva está à espera</h2><p>Aqui ainda não vive ninguém. Desenha o primeiro animal: pode andar no chão, saltar nas árvores ou voar.</p><button id="primeiro" class="forte">Ver missão de desenho</button></div>
+  <p id="aviso" role="status" hidden></p>
+</main>
+<nav id="prateleira" aria-label="Todos os peixes">
+  <button id="novo"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg><span id="novoTxt">Novo peixe</span></button>
+  <div id="lista"></div>
+</nav>
+
+<dialog id="inicio" aria-label="Bicharada à Solta: ecrã inicial">
+  <div class="capa" tabindex="-1" autofocus>
+    <div class="rosto"><h1 class="marca" aria-label="Bicharada à Solta"><span aria-hidden="true"><i style="--c:#e8432f;--g:-5deg">B</i><i style="--c:#3f7de0;--g:4deg">i</i><i style="--c:#2f9e5b;--g:-3deg">c</i><i style="--c:#c84fb8;--g:6deg">h</i><i style="--c:#ff8a1f;--g:-4deg">a</i><i style="--c:#e8432f;--g:3deg">r</i><i style="--c:#3f7de0;--g:-5deg">a</i><i style="--c:#2f9e5b;--g:4deg">d</i><i style="--c:#c84fb8;--g:-3deg">a</i></span><span aria-hidden="true"><i style="--c:#ff8a1f;--g:-4deg">à</i><b></b><i style="--c:#2f9e5b;--g:-3deg">S</i><img src="marca/gritao.png" alt="o"><i style="--c:#3f7de0;--g:4deg">l</i><i style="--c:#2f9e5b;--g:-3deg">t</i><i style="--c:#c84fb8;--g:6deg">a</i></span></h1><p>Desenha um bicho, dá-lhe vida e não deixes que o apanhem.</p></div>
+    <div class="escolhas">
+      <div class="mundos">
+        <button data-ir="mar"><canvas aria-hidden="true"></canvas><b>Aquário</b><small></small></button>
+        <button data-ir="selva"><canvas aria-hidden="true"></canvas><b>Selva</b><small></small></button>
+      </div>
+      <fieldset><legend>Quem os quer apanhar é…</legend><div class="modos">
+        <input type="radio" name="modo" id="m1" value="manso"><label for="m1">Manso</label>
+        <input type="radio" name="modo" id="m2" value="atrevido" checked><label for="m2">Atrevido</label>
+        <input type="radio" name="modo" id="m3" value="feroz"><label for="m3">Feroz</label></div>
+        <p id="modoDiz"></p></fieldset>
+      <p class="convite">Escolhe um mundo para começar.</p>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="regras" aria-labelledby="rTitulo">
+  <div class="topo"><h2 id="rTitulo">Como se joga</h2><button id="fechaRegras">Fechar</button></div>
+  <ol data-mundo="mar">
+    <li><canvas data-peixe="p1" aria-hidden="true"></canvas><div><h3>Acorda os peixes</h3><p>Toca num peixe e vê o que ele faz. Uns fogem, um grita e há quem cuspa fogo. Se algum andar às arrecuas, carrega em "Virar".</p></div></li>
+    <li><svg viewBox="0 0 96 72" aria-hidden="true"><path d="M0 22q12-9 24 0t24 0 24 0 24 0" fill="none" stroke="#1fa3b4" stroke-width="5"/><g stroke="#1b2a3b" stroke-width="2"><ellipse cx="28" cy="42" rx="8" ry="5" fill="#ff5d3a"/><ellipse cx="50" cy="55" rx="8" ry="5" fill="#ffe08a"/><ellipse cx="70" cy="40" rx="8" ry="5" fill="#b5532a"/></g></svg><div><h3>Dá-lhes comida</h3><p>Toca na água. A comida cai e os peixes vão atrás dela.</p></div></li>
+    <li><canvas class="rCana" hidden aria-hidden="true"></canvas><svg viewBox="0 0 96 72" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M54 0v14" stroke="#8a97a8" stroke-width="2"/><path d="M54 18v24c0 24-30 24-28 0l8 7" stroke="#fffdf6" stroke-width="13"/><path d="M54 18v24c0 24-30 24-28 0l8 7" stroke="#1b2a3b" stroke-width="6"/><path d="M26 46q-14 10 0 15t4 9" stroke="#ff7fa8" stroke-width="8"/></g></svg><div><h3>Cuidado com o anzol</h3><p>O pescador anda sempre por aí. Para o vencer:</p><ul><li>toca no peixe que vai atrás da minhoca e ele foge;</li><li>dá comida para o distrair;</li><li>persegue o anzol com o dedo até o pescador desistir. Ele desvia-se!</li></ul></div></li>
+    <li><canvas data-peixe="grito" aria-hidden="true"></canvas><div><h3>O poder do grito</h3><p>Grita quando vê o anzol e assusta toda a gente para longe. Toca-lhe para gritar outra vez, mas precisa de 12 segundos para recuperar a voz.</p></div></li>
+    <li><canvas data-peixe="fogo" aria-hidden="true"></canvas><div><h3>O poder do fogo</h3><p>Corre para a cana e tenta queimá-la. Sozinho só cospe uma vez: toca-lhe até a cana partir. Vale 2 vitórias.</p></div></li>
+    <li><canvas data-peixe="p4" data-roda="1" aria-hidden="true"></canvas><div><h3>Mordeu? Depressa!</h3><p>Toca no peixe até encheres as bolinhas, antes de ele chegar lá acima. O grito e o fogo também ajudam.</p></div></li>
+    <li><svg viewBox="0 0 96 72" aria-hidden="true"><path d="M18 14h60l-8 50H26z" fill="#3f7de0" stroke="#1b2a3b" stroke-width="4" stroke-linejoin="round"/><path d="M21 28h54" stroke="#fffdf6" stroke-width="5"/></svg><div><h3>Do balde só se sai a desenhar</h3><p>Quem for pescado fica no balde até haver um peixe novo na água. Com o balde cheio, o pescador para à espera do próximo desenho. Nenhum peixe se perde.</p></div></li>
+    <li><canvas data-peixe="p2" aria-hidden="true"></canvas><div><h3>Missão de desenho</h3><p>Um copia uma forma para o papel, o outro transforma-a num peixe. Fotografa, limpa, pinta e põe-no na água: vira o balde, salva todos e dá 3 vitórias.</p></div></li>
+  </ol>
+  <ol data-mundo="selva" hidden>
+    <li><canvas data-peixe="0" aria-hidden="true"></canvas><div><h3>A selva é tua</h3><p>Os animais são só os que vocês desenharem. Ao pintar, escolhe se vivem no chão, nas árvores ou no ar. Se algum andar às arrecuas, toca-lhe e carrega em "Virar".</p></div></li>
+    <li><svg viewBox="0 0 96 72" aria-hidden="true"><g stroke="#1b2a3b" stroke-width="3"><circle cx="26" cy="30" r="11" fill="#ff5d73"/><circle cx="52" cy="50" r="11" fill="#ffcf3f"/><circle cx="74" cy="26" r="11" fill="#c86bd6"/></g></svg><div><h3>Atira-lhes fruta</h3><p>Toca no ar. A fruta cai e os animais correm atrás dela.</p></div></li>
+    <li><canvas class="rCana" hidden aria-hidden="true"></canvas><svg viewBox="0 0 96 72" aria-hidden="true"><g fill="none" stroke-linecap="round"><path d="M48 0v18" stroke="#1b2a3b" stroke-width="9"/><ellipse cx="48" cy="38" rx="27" ry="18" stroke="#1b2a3b" stroke-width="9"/><path d="M48 0v18" stroke="#d99a4e" stroke-width="4"/><ellipse cx="48" cy="38" rx="27" ry="18" stroke="#d99a4e" stroke-width="4"/></g><path d="M33 36q15 25 34-1-17 13-34 1z" fill="#ffcf3f" stroke="#1b2a3b" stroke-width="3" stroke-linejoin="round"/></svg><div><h3>Cuidado com o laço</h3><p>Com três animais, aparece o caçador. O laço dele desce das árvores com uma banana. Para o vencer:</p><ul><li>toca no animal que vai atrás da banana e ele foge;</li><li>atira fruta para o distrair;</li><li>persegue o laço com o dedo até o caçador desistir.</li></ul></div></li>
+    <li><canvas data-peixe="1" aria-hidden="true"></canvas><div><h3>Foi apanhado? Depressa!</h3><p>Toca no animal até encheres as bolinhas, antes de ele chegar às copas.</p></div></li>
+    <li><svg viewBox="0 0 96 72" aria-hidden="true"><path d="M14 10h68v54H14zM28 10v54M41 10v54M55 10v54M68 10v54" fill="none" stroke="#fffdf6" stroke-width="9" stroke-linejoin="round"/><path d="M14 10h68v54H14zM28 10v54M41 10v54M55 10v54M68 10v54" fill="none" stroke="#1b2a3b" stroke-width="5" stroke-linejoin="round"/></svg><div><h3>Da jaula só se sai a desenhar</h3><p>Quem for apanhado fica na jaula até haver um animal novo na selva. Nenhum animal se perde.</p></div></li>
+    <li><canvas data-peixe="grito" aria-hidden="true"></canvas><div><h3>O poder do grito</h3><p>Desenha um animal a gritar, com a palavra escrita ao lado da boca, e escolhe "Só ao tocar" nas partes soltas. Ele avisa quando vê o laço e assusta todos para longe.</p></div></li>
+    <li><canvas data-peixe="fogo" aria-hidden="true"></canvas><div><h3>O poder do fogo</h3><p>Desenha um animal a cuspir fogo. Ao pintar, carrega em "Cospe fogo!" e contorna o fogo com o dedo. Ele cospe quando lhe tocam e queima a corda do caçador.</p></div></li>
+    <li><canvas data-peixe="2" aria-hidden="true"></canvas><div><h3>Desenha também o caçador</h3><p>Desenha uma armadilha, fotografa-a e escolhe "A armadilha do caçador" quando a pintares. O laço passa a ser o vosso desenho.</p></div></li>
+  </ol>
+  <div class="fila arma"><button id="pintaCana" hidden></button></div>
+  <p class="pe" data-mundo="mar">A cada 3 vitórias sobe a maré e o pescador fica mais rápido. As vitórias nunca se perdem, e cada peixe novo dá mais 3 e cansa o pescador. O diário guarda a história toda. Queres só ver os peixes? Desliga o pescador no botão ao lado das regras.</p>
+  <p class="pe" data-mundo="selva" hidden>As vitórias da selva e do aquário somam-se. A cada 3 sobe o nível e o caçador fica mais rápido. Cada animal novo dá mais 3 e cansa-o. Queres só ver os animais? Desliga o caçador no botão ao lado das regras.</p>
+</dialog>
+
+<dialog id="diario" aria-labelledby="dTitulo">
+  <div class="topo"><h2 id="dTitulo">O nosso diário</h2><button id="fechaDiario">Fechar</button></div>
+  <div class="folha"><p id="dTotal"></p><p id="dAgora"></p><ol id="dLista"></ol><p id="dVazio">Ainda não há páginas. A primeira escreve-se com o próximo desenho novo.</p><p id="dOnde" class="pe"></p><div id="cxEspera" hidden><p id="dEspera"></p><div class="fila"><button id="reenvia">Tentar enviar</button><button id="copiar">Copiar desenhos</button></div><p id="copiado" role="status" hidden></p><textarea id="copia" aria-label="Desenhos em texto" readonly hidden></textarea></div></div>
+</dialog>
+
+<dialog id="missao" aria-labelledby="mTitulo">
+  <div class="topo"><h2 id="mTitulo">Missão de desenho</h2><button id="fechaMissao">Fechar</button></div>
+  <div class="folha"><p id="mTexto"></p><svg viewBox="0 0 116 110" role="img" aria-label="Forma para copiar"><path id="forma" fill="none" stroke="#1b2a3b" stroke-width="3" stroke-linejoin="round"/></svg><p id="desafio"></p>
+  <div class="fila fim"><button id="outraIdeia">Outra ideia</button><button id="jaDesenhei" class="forte">Já desenhei!</button></div></div>
+</dialog>
+
+<dialog id="oficina" aria-labelledby="oTitulo">
+  <div class="topo"><h2 id="oTitulo"></h2><button id="fechar">Fechar</button></div>
+
+  <section id="p-foto">
+    <label id="largar" for="ficheiro"><b>Escolher fotografia do desenho</b><span>Um desenho de cada vez, em papel claro. Se der, sem sombras fortes por cima.</span></label>
+    <input id="ficheiro" type="file" accept="image/jpeg,image/png,image/webp">
+    <div id="corte" hidden>
+      <canvas id="cFoto" aria-label="Fotografia com a moldura de corte"></canvas>
+      <div class="lado"><p>Deixa o desenho direito e puxa os cantos até só ele ficar dentro da moldura.</p>
+        <div class="fila"><button id="rodaE">Rodar para a esquerda</button><button id="rodaD">Rodar para a direita</button></div>
+        <div class="fila fim"><button id="outra">Outra fotografia</button><button id="irLimpar" class="forte">Limpar o desenho</button></div></div>
+    </div>
+  </section>
+
+  <section id="p-limpar" hidden>
+    <canvas id="cLimpa" aria-label="Traço limpo do desenho"></canvas>
+    <div class="lado">
+      <p id="dica"></p>
+      <label for="sens">Lápis clarinho <small>puxa para a direita se faltar traço, para a esquerda se houver sujidade</small></label>
+      <input id="sens" type="range" min="0" max="1" step="0.05" value="0.5">
+      <fieldset><legend>Ferramenta</legend><div class="fila">
+        <input type="radio" name="fl" id="fl-borracha" checked><label for="fl-borracha">Borracha</label>
+        <input type="radio" name="fl" id="fl-fechar"><label for="fl-fechar">Tapar buraco</label></div></fieldset>
+      <label class="visto" for="verFoto"><input type="checkbox" id="verFoto"> Comparar com a fotografia</label>
+      <div class="fila"><button id="desfazL">Desfazer</button></div>
+      <div class="fila fim"><button id="voltarFoto">Voltar</button><button id="irPintar" class="forte">Pintar</button></div>
+    </div>
+  </section>
+
+  <section id="p-pintar" hidden>
+    <canvas id="cPinta" aria-label="Desenho para pintar"></canvas>
+    <div class="lado">
+      <div id="cores" role="group" aria-label="Cores"></div>
+      <div class="fila">
+        <input type="radio" name="fp" id="fp-balde" checked><label for="fp-balde">Balde</label>
+        <input type="radio" name="fp" id="fp-lapis"><label for="fp-lapis">Lápis de cor</label>
+        <button id="desfazP">Desfazer</button></div>
+      <div id="cxCospe"><div class="fila"><button id="cospe" aria-pressed="false">Cospe fogo!</button><button id="naoCospe" hidden>Já não cospe</button></div><p id="cospeDica" role="status" hidden></p></div>
+      <label for="grosso">Grossura do lápis</label><input id="grosso" type="range" min="8" max="90" value="30">
+      <div id="cxPapel"><label for="papel">O que é</label><select id="papel"><option value="">Um peixe</option><option value="cana">A cana do pescador</option></select></div>
+      <fieldset id="cxDir"><legend>Para que lado está a cabeça no desenho?</legend><div class="modos">
+        <input type="radio" name="dir" id="dirE" value="esq"><label for="dirE"><span aria-hidden="true">←</span> Esquerda</label>
+        <input type="radio" name="dir" id="dirD" value="dir"><label for="dirD">Direita <span aria-hidden="true">→</span></label>
+        <input type="radio" name="dir" id="dirF" value="frente"><label for="dirF">Para nós</label></div><p id="erroDir" role="alert" hidden>Diz para que lado está a cabeça, para não andar às arrecuas.</p></fieldset>
+      <div id="cxNome"><label for="nome">Nome</label><input id="nome" maxlength="30" autocomplete="off" placeholder="Como se chama?"></div>
+      <div class="dois">
+        <div id="cxOnde" hidden><label for="onde">Onde vive</label><select id="onde"><option value="chao">No chão</option><option value="arvores">Nas árvores</option><option value="voa">No ar</option></select></div>
+        
+        <div id="cxNado"><label for="nado" id="lNado">Como nada</label><select id="nado"><option value="calmo">Com calma</option><option value="rapido">A abrir</option><option value="ondas">Às ondas</option></select></div>
+        <div id="cxSoltas"><label for="soltas">Partes soltas</label><select id="soltas"><option value="sempre">Sempre visíveis</option><option value="toque">Só ao tocar</option><option value="bolhas">Como bolhas</option></select></div>
+        <div id="cxTam"><label for="tam">Tamanho</label><input id="tam" type="range" min="0.5" max="1.8" step="0.1" value="1"></div>
+      </div>
+      <p id="erro" role="alert" hidden></p>
+      <div class="fila fim"><button id="tirar">Tirar da água</button><button id="apagar" hidden>Apagar de vez</button><button id="guardar" class="forte">Pôr na água</button></div>
+    </div>
+  </section>
+</dialog>
+<script src="tracar.js"></script>
+<script src="peixe.js"></script>
+<script src="mundo.js"></script>
+<script src="mar.js"></script>
+<script src="oficina.js"></script>
+</body></html>
